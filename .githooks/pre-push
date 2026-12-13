@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+while read -r local_ref local_oid remote_ref remote_oid
+do
+    case "$remote_ref" in
+        refs/heads/main|refs/heads/develop)
+            echo "ERROR: Direct push to main/develop is prohibited."
+            echo "Please use a Pull Request."
+            exit 1
+            ;;
+    esac
+done
+
+exit 0

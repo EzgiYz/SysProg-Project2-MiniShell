@@ -1,0 +1,58 @@
+name: MiniShell CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'feature/**'
+      - 'chore/**'
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify development tools
+        run: |
+          gcc --version
+          make --version
+
+      - name: Clean build
+        run: make clean && make
+
+      - name: Strict build
+        run: |
+          make clean
+          make CFLAGS="-std=c11 -Wall -Wextra -Wpedantic -Werror -g"
+
+      - name: Verify executable
+        run: |
+          test -x minishell
+          file minishell
+
+      - name: Smoke test
+        run: timeout 10s ./minishell < /dev/null
+
+      - name: Automated test suite
+        run: |
+          if [ -f tests/test_suite.sh ]; then
+            bash tests/test_suite.sh
+          else
+            echo "Test suite is not implemented yet."
+          fi
+
+      - name: Whitespace validation
+        run: git diff --check
