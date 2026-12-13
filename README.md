@@ -49,3 +49,33 @@ Initial repository setup.
 ## Submission Deadline
 
 December 22, 2026.
+
+## Team Documentation
+
+- [Team Plan](doc/team/00_Team_Plan.md)
+- [Ezgi - Shell and Redirection](doc/team/01_Ezgi.md)
+- [Serra - Directory and Inode Analysis](doc/team/02_Serra.md)
+- [Ayberk - File Operations and Benchmark](doc/team/03_Ayberk.md)
+- [Module Interface Contracts](doc/CONTRACTS.md)
+
+## Build Instructions
+
+Build the application:
+
+    make
+
+Run the application:
+
+    ./minishell
+
+Remove build artifacts:
+
+    make clean
+
+## Implementation Status
+
+The project foundation contains shared interfaces
+and compilable module placeholders.
+
+Core module implementations and experimental
+validations are pending.
