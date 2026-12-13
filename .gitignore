@@ -1,0 +1,31 @@
+# Build artifacts
+*.o
+*.a
+*.so
+/minishell
+/build/
+/bin/
+
+# Debug artifacts
+*.core
+core
+vgcore.*
+
+# Temporary test files
+/tmp/
+/tests/tmp/
+/tests/generated/
+
+# Generated benchmark files
+/benchmarks/generated/
+/benchmarks/output/
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
