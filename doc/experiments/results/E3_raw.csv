@@ -1,0 +1,7 @@
+fixture,expected_bytes,tracked_bytes,untracked_bytes,difference_bytes,tracked_error_percent,untracked_error_percent
+empty,0,0,0,0,N/A,N/A
+no_links,200,200,200,0,0.0000,0.0000
+single_link,150,150,250,100,0.0000,66.6667
+multiple_links,150,150,450,300,0.0000,200.0000
+cross_directory,150,150,250,100,0.0000,66.6667
+large_dataset,102400,102400,153600,51200,0.0000,50.0000
