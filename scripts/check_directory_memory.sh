@@ -73,7 +73,7 @@ run_check() {
         --track-fds=yes \
         --error-exitcode=99 \
         "$WORK/driver" "$@" 2>&1 |
-        tee "$RESULTS/valgrind_${name}.txt"
+        sed 's/[[:blank:]]*$//' | tee "$RESULTS/valgrind_${name}.txt"
 
     echo "[PASS] $name"
 }
