@@ -153,4 +153,3 @@ run_case B 1000 20
 echo
 echo "=== E2 Completed ==="
 echo "Results: $CSV"
-
