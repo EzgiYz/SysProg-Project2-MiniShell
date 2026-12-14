@@ -1,0 +1,26 @@
+==20431== Memcheck, a memory error detector
+==20431== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==20431== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==20431== Command: /tmp/tmp.m3uYqxhuFC/driver mydu -n /tmp/tmp.m3uYqxhuFC/fixture
+==20431== 
+Directory: /tmp/tmp.m3uYqxhuFC/fixture
+Inode tracking: disabled
+Total bytes: 250
+Total KiB: 0.24
+Total MiB: 0.00
+Regular files: 4
+Directories: 2
+Duplicate files skipped: 0
+Symbolic links skipped: 3
+Errors: 0
+==20431== 
+==20431== FILE DESCRIPTORS: 3 open (3 std) at exit.
+==20431== 
+==20431== HEAP SUMMARY:
+==20431==     in use at exit: 0 bytes in 0 blocks
+==20431==   total heap usage: 14 allocs, 14 frees, 71,727 bytes allocated
+==20431== 
+==20431== All heap blocks were freed -- no leaks are possible
+==20431== 
+==20431== For lists of detected and suppressed errors, rerun with: -s
+==20431== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
