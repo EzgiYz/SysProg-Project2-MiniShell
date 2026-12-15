@@ -27,3 +27,4 @@ make clean && make
 # echo second >> demo.txt
 # cat < demo.txt
 # exit
+```
