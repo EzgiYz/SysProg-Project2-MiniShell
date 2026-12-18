@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -u
+set -eu -o pipefail
+
+failed=0
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MINISHELL="$REPO_ROOT/minishell"
@@ -35,7 +37,7 @@ gcc -std=c11 -Wall -Wextra -Wpedantic "$T/e1_fd.c" -o "$T/e1_fd"
 
 echo "=== ENVIRONMENT ==="
 uname -srmo
-gcc --version | head -n 1
+gcc --version | sed -n '1p'
 df -T "$T" | tail -n 1 | awk '{print "FS=" $2}'
 
 fmt() {
@@ -48,18 +50,36 @@ fmt() {
 }
 
 run_case() {
-    local label="$1" cmd="$2" out_file="$3" exp_out="$4" exp_err="$5" exp_file="$6"
+    local label="$1" cmd="$2" out_file="$3"
+    local exp_out="$4" exp_err="$5" exp_file="$6"
+
     rm -f "$out_file" "$T/stdout" "$T/stderr"
-    printf '%s\n' "$cmd" | "$MINISHELL" >"$T/stdout" 2>"$T/stderr"
+
+    local rc=0
+
+    printf '%s\n' "$cmd" | "$MINISHELL" \
+        >"$T/stdout" 2>"$T/stderr" || rc=$?
+
     local got_out got_err got_file status="FAIL"
+
     got_out="$(fmt "$T/stdout")"
     got_err="$(fmt "$T/stderr")"
     got_file="$(fmt "$out_file")"
-    if [[ "$got_out" == "$exp_out" && "$got_err" == "$exp_err" && "$got_file" == "$exp_file" ]]; then
+
+    if [[ "$rc" -eq 0 &&
+          -f "$out_file" &&
+          "$got_out" == "$exp_out" &&
+          "$got_err" == "$exp_err" &&
+          "$got_file" == "$exp_file" ]]; then
+
         status="PASS"
+    else
+        failed=1
     fi
+
     printf '%s | %s | %s | %s | %s | %s | %s\n' \
-        "$label" "$exp_out" "$exp_err" "$got_out" "$got_err" "$got_file" "$status"
+        "$label" "$exp_out" "$exp_err" \
+        "$got_out" "$got_err" "$got_file" "$status"
 }
 
 echo "=== E1 RESULTS ==="
@@ -70,3 +90,5 @@ run_case "helper > out.txt 2>&1"        "\"$T/e1_helper\" > \"$T/f3.txt\" 2>&1" 
 run_case "helper 2>&1 > out.txt"        "\"$T/e1_helper\" 2>&1 > \"$T/f4.txt\""      "$T/f4.txt" "ERR"     "(empty)" "OUT"
 run_case "helper_fd 3 FD3 3> fd3.txt"   "\"$T/e1_fd\" 3 FD3 3> \"$T/f5.txt\""        "$T/f5.txt" "(empty)" "(empty)" "FD3"
 run_case "helper_fd 9 FD9 9> fd9.txt"   "\"$T/e1_fd\" 9 FD9 9> \"$T/f6.txt\""        "$T/f6.txt" "(empty)" "(empty)" "FD9"
+# Return a nonzero exit status if any experiment failed.
+exit "$failed"
