@@ -213,6 +213,27 @@ static void restore_parent_fds(SavedFd *saved, size_t count)
     free(saved);
 }
 
+/* A buffered write can fail only at flush time. Check both streams
+ * before restoring descriptors or leaving the child via _exit(). */
+static int flush_outputs(void)
+{
+    int failed = 0;
+    int result = fflush(stdout);
+    if (result == EOF || ferror(stdout)) {
+        if (result != EOF) {
+            errno = EIO;
+        }
+        perror("stdout");
+        clearerr(stdout);
+        failed = 1;
+    }
+    if (fflush(stderr) == EOF || ferror(stderr)) {
+        clearerr(stderr);
+        failed = 1;
+    }
+    return failed;
+}
+
 static int execute_parent_myumask(const Command *command)
 {
     SavedFd *saved = NULL;
@@ -257,12 +278,13 @@ static int execute_parent_myumask(const Command *command)
             saved_count++;
         }
 
-        fflush(stdout);
-        fflush(stderr);
+        if (flush_outputs() != 0) {
+            restore_parent_fds(saved, saved_count);
+            return 1;
+        }
 
         if (redirection_apply(command->redirections, command->redirection_count) != 0) {
-            fflush(stdout);
-            fflush(stderr);
+            (void)flush_outputs();
             restore_parent_fds(saved, saved_count);
             return 1;
         }
@@ -270,9 +292,10 @@ static int execute_parent_myumask(const Command *command)
 
     int status = cmd_myumask((int)command->argc, command->argv);
 
+    if (flush_outputs() != 0) {
+        status = 1;
+    }
     if (saved != NULL) {
-        fflush(stdout);
-        fflush(stderr);
         restore_parent_fds(saved, saved_count);
     }
 
@@ -428,7 +451,9 @@ int shell_execute(const Command *command)
 
     BuiltinFunc builtin = find_child_builtin(command->argv[0]);
 
-    fflush(NULL);
+    if (flush_outputs() != 0) {
+        return 1;
+    }
 
     pid_t pid = fork();
     if (pid < 0) {
@@ -444,8 +469,9 @@ int shell_execute(const Command *command)
 
         if (builtin != NULL) {
             int rc = builtin((int)command->argc, command->argv);
-            fflush(stdout);
-            fflush(stderr);
+            if (flush_outputs() != 0 && rc == 0) {
+                rc = 1;
+            }
             int exit_code = (rc == 0) ? 0 : ((rc > 0 && rc <= 255) ? rc : 1);
             _exit(exit_code);
         }
