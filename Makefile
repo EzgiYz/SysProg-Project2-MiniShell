@@ -12,9 +12,14 @@ SOURCES = $(wildcard src/*.c)
 OBJECTS = $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(SOURCES))
 DEPS = $(OBJECTS:.o=.d)
 
-.PHONY: all clean rebuild
+.PHONY: all clean rebuild test test-full
 
 all: $(TARGET)
+test: $(TARGET)
+	bash tests/test_suite.sh --core
+
+test-full: $(TARGET)
+	bash tests/test_suite.sh --full
 
 $(TARGET): $(OBJECTS)
 	$(CC) $(LDFLAGS) $(OBJECTS) $(LDLIBS) -o $@
