@@ -70,11 +70,13 @@ run_group Shell run_script test_shell.sh
 run_group Directory run_script test_directory.sh
 run_group E1 run_script run_e1.sh
 run_group "Shell + directory" directory_integration
-if [[ $mode == --full || -f "$root/tests/test_file_ops.sh" ]]; then
+if [[ $mode == --full || -f "$root/tests/test_file_ops.sh" || -f "$root/tests/test_benchmark.sh" ]]; then
     run_group "File operations" run_script test_file_ops.sh
+    run_group "Benchmark" run_script test_benchmark.sh
+    run_group "Shell + file operations" run_script test_file_integration.sh
 else
-    echo "SKIP: tests/test_file_ops.sh missing (core mode)"
-    skipped=1
+    echo "SKIP: file operations, benchmark and shell integration (core mode)"
+    skipped=3
 fi
 
 printf '\nGroups (%s): %d passed, %d failed, %d skipped\n' "$mode" "$passed" "$failed" "$skipped"
