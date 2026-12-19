@@ -16,7 +16,6 @@ CSV="$ROOT_DIR/doc/experiments/E4_results.csv"
 ENV_FILE="$ROOT_DIR/doc/experiments/E4_environment.txt"
 
 SOURCE="$TEST_DIR/source.bin"
-TARGET="$TEST_DIR/target.bin"
 TIME_FILE="$TEST_DIR/time.txt"
 
 RUNS=3
@@ -95,6 +94,8 @@ for method in A B C D; do
     fi
 
     for size in "${sizes[@]}"; do
+
+        TARGET="$TEST_DIR/target_${method}_${size}.bin"
 
         for ((run=1; run<=RUNS; run++)); do
 
