@@ -25,17 +25,19 @@ The test script `tests/run_e1.sh` ran in a temporary ext4 directory on Linux 6.1
 | `helper_fd 3 FD3 3> fd3.txt` | — | — | FD3 |
 | `helper_fd 9 FD9 9> fd9.txt` | — | — | FD9 |
 
-All six cases matched their expected results. In Table 1, rows 3 and 4 show that reversing the operators moved only `ERR`. The call `dup2(1, 2)` makes descriptor 2 refer to the open file description currently associated with descriptor 1. In row 3, descriptor 1 already points to the file. In row 4, descriptor 2 retains the original stdout destination when the shell subsequently redirects descriptor 1. These observations support H4.
+All six cases matched their expected results. The [E1 results](../experiments/results/E1_results.csv) list the expected and observed streams for each case. In Table 1, rows 3 and 4 show that reversing the operators moved only `ERR`. The call `dup2(1, 2)` makes descriptor 2 refer to the open file description currently associated with descriptor 1. In row 3, descriptor 1 already points to the file. In row 4, descriptor 2 retains the original stdout destination when the shell subsequently redirects descriptor 1. These observations support H4.
 
 ## Validation
 
 The strict C11 build passed with `-Wall -Wextra -Wpedantic -Werror`. All 11 shell tests passed. Redirecting `myls -F .` to `/dev/full` produced a write error, and the shell executed the next command. In a separate check, changing one expected value in a temporary copy of the E1 script produced one failure, five passes and exit status 1.
 
-In the post-fix Valgrind run, the parent freed all 27 allocations and exited with only the three standard descriptors open. Valgrind reported zero errors. The two reported child processes retained 248 and 168 bytes of reachable memory, respectively, with no definitely, indirectly or possibly lost blocks.
+At integration commit `b8e5462`, all seven groups in `make test-full` passed. In `tests/test_file_integration.sh`, the shell ran `myumask 027 > mask.log 2>&1`. The next command printed `alive` to the original stdout, and two consecutive redirections created files with mode `0640`. Changing the mask to `077` and then `022` produced modes `0600` and `0644`. These modes match `0666 & ~umask`, confirming that the mask persisted after the shell restored its descriptors.
+
+Valgrind 3.22.0 Memcheck reported zero errors across three shell parents and 19 child processes running built-ins. The parents freed all 219 allocations. Each of the 22 summaries showed three standard descriptors and one inherited descriptor for the Valgrind log. No unexpected descriptors remained open. Six external commands were outside Memcheck's coverage.
 
 ## Limitations
 
-The helper's explicit flushes control the order of the two messages. Other programs may buffer output differently. The shell omits pipelines, background execution and variable expansion. The parent descriptor restoration test passed. Mask persistence across commands still requires verification with the integrated file operations module.
+The helper's explicit flushes control the order of the two messages. Other programs may buffer output differently. The shell omits pipelines, background execution and variable expansion.
 
 ## Conclusion
 
