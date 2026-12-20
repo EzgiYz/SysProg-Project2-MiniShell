@@ -1,5 +1,5 @@
 === E4 Benchmark Environment ===
-Date: 2026-12-19T13:37:59+01:00
+Date: 2026-12-20T11:22:31+01:00
 
 === Operating System ===
 Linux MSI 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux
@@ -65,12 +65,12 @@ Vulnerability Vmscape:                   Not affected
 
 === Memory Information ===
                total        used        free      shared  buff/cache   available
-Mem:            15Gi       1.5Gi        13Gi        27Mi       577Mi        13Gi
+Mem:            15Gi       2.4Gi        11Gi        25Mi       1.5Gi        13Gi
 Swap:          4.0Gi          0B       4.0Gi
 
 === File System ===
 Filesystem     Type  1K-blocks  Used Available Use% Mounted on
-tmpfs          tmpfs   8112052 43616   8068436   1% /tmp
+tmpfs          tmpfs   8112048 21944   8090104   1% /tmp
 
 === Compiler ===
 gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
