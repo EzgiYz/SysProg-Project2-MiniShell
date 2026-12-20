@@ -5,24 +5,46 @@
 #include <unistd.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include <fcntl.h>
 
 int main(void)
 {
-    char path[] = "/tmp/minishell_unlink_XXXXXX";
+    char dir[] = "/tmp/minishell_unlink_XXXXXX";
+    char path[256];
     const char data[] = "File is still accessible!";
     char buffer[sizeof(data)] = {0};
 
     struct stat info;
     int result = 1;
 
-    /* Create and open a temporary file. */
-    int fd = mkstemp(path);
+   /* Create an isolated temporary directory. */
+if (mkdtemp(dir) == NULL)
+{
+    perror("mkdtemp");
+    return 1;
+}
 
-    if (fd == -1)
-    {
-        perror("mkstemp");
-        return 1;
-    }
+/* Construct the temporary file path. */
+int length = snprintf(
+    path, sizeof(path), "%s/test_file.txt", dir
+);
+
+if (length < 0 || (size_t)length >= sizeof(path))
+{
+    fprintf(stderr, "Invalid temporary file path\n");
+    rmdir(dir);
+    return 1;
+}
+
+/* Create and open the file explicitly using open(). */
+int fd = open(path, O_CREAT | O_EXCL | O_RDWR, 0600);
+
+if (fd == -1)
+{
+    perror("open");
+    rmdir(dir);
+    return 1;
+}
 
     printf("File created: %s\n", path);
     printf("File descriptor: %d\n", fd);
@@ -147,6 +169,12 @@ cleanup:
     {
         perror("cleanup unlink");
         result = 1;
+    }
+
+    if (rmdir(dir) == -1)
+    {
+    perror("cleanup rmdir");
+    result = 1;
     }
 
     if (result == 0)
