@@ -29,11 +29,13 @@ All six cases matched their expected results. The [E1 results](../experiments/re
 
 ## Validation
 
-The strict C11 build passed with `-Wall -Wextra -Wpedantic -Werror`. All 11 shell tests passed. Redirecting `myls -F .` to `/dev/full` produced a write error, and the shell executed the next command. In a separate check, changing one expected value in a temporary copy of the E1 script produced one failure, five passes and exit status 1.
+The strict C11 build passed with `-Wall -Wextra -Wpedantic -Werror`. All 24 shell tests passed, including separate checks for individual error messages and recovery. Redirecting `myls -F .` to `/dev/full` produced a write error, and the shell executed the next command. In a separate check, changing one expected value in a temporary copy of the E1 script produced one failure, five passes and exit status 1.
 
 At integration commit `b8e5462`, all seven groups in `make test-full` passed. In `tests/test_file_integration.sh`, the shell ran `myumask 027 > mask.log 2>&1`. The next command printed `alive` to the original stdout, and two consecutive redirections created files with mode `0640`. Changing the mask to `077` and then `022` produced modes `0600` and `0644`. These modes match `0666 & ~umask`, confirming that the mask persisted after the shell restored its descriptors.
 
-Valgrind 3.22.0 Memcheck reported zero errors across three shell parents and 19 child processes running built-ins. The parents freed all 219 allocations. Each of the 22 summaries showed three standard descriptors and one inherited descriptor for the Valgrind log. No unexpected descriptors remained open. Six external commands were outside Memcheck's coverage.
+Before the child cleanup change, Valgrind 3.22.0 Memcheck reported zero errors across three shell parents and 19 child processes running built-ins. The parents freed all 219 allocations. Each of the 22 summaries showed three standard descriptors and one inherited descriptor for the Valgrind log. No unexpected descriptors remained open. Six external commands were outside Memcheck's coverage.
+
+After the cleanup change, all 22 integration summaries showed zero heap bytes at exit under Valgrind 3.24.0. A separate test (`tests/test_shell_memory.sh`) verified the same result for one parent and six children, including failed redirection and failed program execution.
 
 ## Limitations
 

@@ -434,7 +434,27 @@ int shell_parse(const char *line, Command *command)
     return 0;
 }
 
-int shell_execute(const Command *command)
+/* A successful exec replaces the child image. All other paths return
+ * here so the child can release its private copy of the shell input. */
+static int run_child(const Command *command, BuiltinFunc builtin)
+{
+    if (redirection_apply(command->redirections, command->redirection_count) != 0) {
+        return 1;
+    }
+
+    if (builtin != NULL) {
+        int rc = builtin((int)command->argc, command->argv);
+        return (rc >= 0 && rc <= 255) ? rc : 1;
+    }
+
+    execvp(command->argv[0], command->argv);
+    int saved_errno = errno;
+    perror(command->argv[0]);
+    return saved_errno == ENOENT ? 127 : 126;
+}
+
+/* Only shell_run owns both the getline buffer and a parser-built command. */
+static int execute_command(const Command *command, char *owned_line)
 {
     if (command == NULL || command->argc == 0 || command->argv == NULL) {
         return 0;
@@ -462,25 +482,17 @@ int shell_execute(const Command *command)
     }
 
     if (pid == 0) {
-        if (redirection_apply(command->redirections, command->redirection_count) != 0) {
-            fflush(stderr);
-            _exit(1);
+        int rc = run_child(command, builtin);
+        if (flush_outputs() != 0 && rc == 0) {
+            rc = 1;
         }
 
-        if (builtin != NULL) {
-            int rc = builtin((int)command->argc, command->argv);
-            if (flush_outputs() != 0 && rc == 0) {
-                rc = 1;
-            }
-            int exit_code = (rc == 0) ? 0 : ((rc > 0 && rc <= 255) ? rc : 1);
-            _exit(exit_code);
+        if (owned_line != NULL) {
+            Command child_command = *command;
+            shell_free_command(&child_command);
+            free(owned_line);
         }
-
-        execvp(command->argv[0], command->argv);
-        int saved_errno = errno;
-        perror(command->argv[0]);
-        fflush(stderr);
-        _exit(saved_errno == ENOENT ? 127 : 126);
+        _exit(rc);
     }
 
     int status = 0;
@@ -499,6 +511,12 @@ int shell_execute(const Command *command)
         return 128 + WTERMSIG(status);
     }
     return 1;
+}
+
+int shell_execute(const Command *command)
+{
+    /* Callers may supply borrowed or stack-backed arguments. */
+    return execute_command(command, NULL);
 }
 
 int shell_run(void)
@@ -546,7 +564,7 @@ int shell_run(void)
             break;
         }
 
-        (void)shell_execute(&command);
+        (void)execute_command(&command, line);
         shell_free_command(&command);
     }
 
