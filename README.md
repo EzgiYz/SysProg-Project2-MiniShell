@@ -115,7 +115,9 @@ For the timing experiment, run `bash tests/run_benchmark.sh` in a disposable pro
 
 ## Automated tests
 
-Run the tests as an ordinary user. Each group operates in a temporary directory.
+Run the tests as an ordinary user. Root may bypass permission checks. The scripts create fixtures and expected outputs at runtime in temporary directories and clean up afterwards. The tracked tests/testdata and tests/expected directories are placeholders. Test drivers are compiled under build/.
+
+Run `bash tests/test_shell_memory.sh` after building to check process cleanup with Valgrind. For a separate Linux buffering study, see [the supplementary measurements](doc/experiments/supplement/README.md).
 
 ```bash
 make clean
@@ -132,6 +134,10 @@ The integration check expects 150 bytes with inode tracking and 250 without it. 
 
 [GitHub Actions](.github/workflows/ci.yml) runs the full suite on pushes to `main` and pull requests targeting `main`. Other configured events run the core suite.
 
+## Live demonstration
+
+After building, run `bash scripts/demo.sh` from the project root. To demonstrate one module, append `shell`, `directory` or `fileops`. The demo uses temporary fixtures. The file operations section checks four small copies and prints the recorded E4 means. It does not replace the measured dataset.
+
 ## Team and experiments
 
 | Member | Responsibility | Evidence |
@@ -144,4 +150,12 @@ See the [team plan](doc/team/00_Team_Plan.md), [Ezgi's tasks](doc/team/01_Ezgi.m
 
 ## Limitations
 
-The parser does not implement pipelines, background jobs, job control or variable expansion. The demo delegates compound commands to external `sh`.
+- There is no built-in `cd`. An external process cannot change its parent's working directory.
+- Standalone `|` and `&` are ordinary arguments. The parser recognizes descriptor duplication such as `2>&1`. It does not create pipelines or background jobs.
+- Quoting groups text. Backslashes do not escape characters. Variable expansion and job control are unsupported.
+- The shell uses the default SIGINT behavior. In an ordinary foreground terminal, Ctrl+C can terminate the shell along with the command.
+- `mydu` rejects a starting path whose final component is a symbolic link when passed without a trailing slash. It skips symbolic links encountered during traversal.
+
+## Project report
+
+The [technical report](doc/Project_Report.pdf) contains the experimental controls, results and limitations. Use `make clean` before packaging.
