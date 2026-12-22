@@ -1,0 +1,7 @@
+command,expected_stdout,expected_stderr,actual_stdout,actual_stderr,file_content,status
+helper > out.txt,(empty),ERR,(empty),ERR,OUT,PASS
+helper 2> err.txt,OUT,(empty),OUT,(empty),ERR,PASS
+helper > out.txt 2>&1,(empty),(empty),(empty),(empty),OUT ERR,PASS
+helper 2>&1 > out.txt,ERR,(empty),ERR,(empty),OUT,PASS
+helper_fd 3 FD3 3> fd3.txt,(empty),(empty),(empty),(empty),FD3,PASS
+helper_fd 9 FD9 9> fd9.txt,(empty),(empty),(empty),(empty),FD9,PASS
