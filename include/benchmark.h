@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 
+/* A and B use file descriptors. C and D use buffered C streams. */
 typedef enum {
     BENCH_SYSCALL_BYTE,
     BENCH_SYSCALL_BUFFERED,
@@ -10,6 +11,7 @@ typedef enum {
     BENCH_STDIO_BUFFERED
 } BenchmarkMethod;
 
+/* Reject source aliases before truncation. The buffer size is in bytes. */
 int benchmark_copy(
     const char *source,
     const char *target,

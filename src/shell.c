@@ -57,6 +57,7 @@ static int is_valid_fd_number(long fd)
     return (fd >= 0 && fd < max_fd && fd <= INT_MAX);
 }
 
+/* Keep one extra slot for the NULL terminator required by execvp. */
 static int append_arg(Command *command, char *arg)
 {
     char **new_argv = realloc(
@@ -123,6 +124,7 @@ static int parse_fd_digits(const char *start, size_t len, int *out_fd)
     return 0;
 }
 
+/* Inside quotes, whitespace and redirection symbols are literal characters. */
 static int read_word_token(const char *line, size_t *pos, char **out_word)
 {
     size_t cap = 32;
@@ -194,6 +196,7 @@ static int fd_already_saved(const SavedFd *saved, size_t count, int fd)
     return 0;
 }
 
+/* A negative saved descriptor means the original slot must be closed again. */
 static void restore_parent_fds(SavedFd *saved, size_t count)
 {
     for (size_t i = count; i > 0; --i) {
@@ -240,6 +243,7 @@ static int execute_parent_myumask(const Command *command)
     size_t saved_count = 0;
 
     if (command->redirection_count > 0) {
+        /* Keep backup descriptors outside all source and target slots in this command. */
         int min_save_fd = STDERR_FILENO + 1;
         for (size_t i = 0; i < command->redirection_count; ++i) {
             if (command->redirections[i].target_fd >= min_save_fd) {
@@ -259,6 +263,7 @@ static int execute_parent_myumask(const Command *command)
 
         for (size_t i = 0; i < command->redirection_count; ++i) {
             int tfd = command->redirections[i].target_fd;
+            /* Repeated redirects must restore the original descriptor, not an intermediate one. */
             if (fd_already_saved(saved, saved_count, tfd)) {
                 continue;
             }
@@ -322,6 +327,7 @@ int shell_parse(const char *line, Command *command)
             break;
         }
 
+        /* Only digits adjacent to an operator specify a descriptor. In 2 >f, 2 is an argument. */
         size_t digit_start = i;
         size_t j = i;
         while (isdigit((unsigned char)line[j])) {
@@ -471,6 +477,7 @@ static int execute_command(const Command *command, char *owned_line)
 
     BuiltinFunc builtin = find_child_builtin(command->argv[0]);
 
+    /* Flush before forking so buffered parent output is not emitted twice. */
     if (flush_outputs() != 0) {
         return 1;
     }
@@ -487,6 +494,7 @@ static int execute_command(const Command *command, char *owned_line)
             rc = 1;
         }
 
+        /* After fork, releasing the child copy cannot change the parent command. */
         if (owned_line != NULL) {
             Command child_command = *command;
             shell_free_command(&child_command);
@@ -496,6 +504,7 @@ static int execute_command(const Command *command, char *owned_line)
     }
 
     int status = 0;
+    /* Retry on signal interruption so the next prompt waits for this child. */
     while (waitpid(pid, &status, 0) < 0) {
         if (errno == EINTR) {
             continue;

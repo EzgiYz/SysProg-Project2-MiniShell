@@ -45,8 +45,11 @@ execution.
 Increasing the file count from 100 to 5000 increased
 mean execution time by approximately 3.31 times.
 
-Increasing directory depth from 1 to 20 increased
-mean execution time by approximately 15.83%.
+The depth 1 to 20 mean increased by 0.4521 ms (15.83%).
+At 1,000 files and depth 5, independent series A and B differed by
+0.9741 ms (4.0904 versus 3.1163 ms). That discrepancy exceeds the
+observed depth change. These runs cannot reliably separate a depth
+effect from measurement noise.
 
 File count had a greater observed impact on execution
 time under the tested conditions.
